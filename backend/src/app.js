@@ -102,6 +102,23 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+let dbInitPromise = null;
+const ensureDatabases = () => {
+  if (!dbInitPromise) {
+    dbInitPromise = initDatabases().catch((err) => {
+      dbInitPromise = null;
+      throw err;
+    });
+  }
+  return dbInitPromise;
+};
+
+app.use(['/api', '/sitemap.xml'], (req, res, next) => {
+  ensureDatabases()
+    .then(() => next())
+    .catch(next);
+});
+
 app.use('/api/auth', apiLimiter, require('./routes/auth.routes'));
 app.use('/api/jobs', apiLimiter, require('./routes/jobs.routes'));
 app.use('/api/candidate', apiLimiter, require('./routes/candidate.routes'));
@@ -228,7 +245,7 @@ const { initDatabases } = require('./config/database');
 
 const startServer = async () => {
   try {
-    await initDatabases();
+    await ensureDatabases();
     startCronJobs();
 
     if (env.nodeEnv !== 'test') {
@@ -260,4 +277,4 @@ if (require.main === module) {
   startServer();
 }
 
-module.exports = { app, startServer };
+module.exports = { app, startServer, ensureDatabases };

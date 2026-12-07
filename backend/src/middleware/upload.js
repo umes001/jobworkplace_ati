@@ -1,10 +1,19 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const ApiError = require('../utils/ApiError');
 
-const uploadDir = path.join(__dirname, '..', '..', 'uploads');
-fs.mkdirSync(uploadDir, { recursive: true });
+let uploadDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'jobhive-uploads')
+  : path.join(__dirname, '..', '..', 'uploads');
+
+try {
+  fs.mkdirSync(uploadDir, { recursive: true });
+} catch {
+  uploadDir = path.join(os.tmpdir(), 'jobhive-uploads');
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
